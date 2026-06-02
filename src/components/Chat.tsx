@@ -92,13 +92,6 @@ export function Chat({ messages, isConnected, onSendMessage }: ChatProps) {
                 </span>
               </div>
               <div className="whitespace-pre-wrap">{msg.content}</div>
-              
-              {/* Optional metadata display (like raw JSON sent) */}
-              {msg.metadata && typeof msg.metadata === 'object' && (
-                <div className="mt-2 text-xs text-blender-text-muted opacity-60">
-                  <pre>{JSON.stringify(msg.metadata, null, 2)}</pre>
-                </div>
-              )}
             </motion.div>
           ))}
         </AnimatePresence>

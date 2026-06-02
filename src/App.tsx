@@ -80,7 +80,7 @@ export default function App() {
 
       try {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 15000); // aumentado para 15s p/ LLM
+        const timeoutId = setTimeout(() => controller.abort(), 60000); // aumentado para 60s p/ LLM
 
         const response = await fetch(proxyUrl, {
           method: 'POST',
@@ -96,6 +96,10 @@ export default function App() {
           if (typeof data.message === 'string') msgContent = data.message;
           else if (typeof data.result === 'string') msgContent = data.result;
           else if (data.result) msgContent = JSON.stringify(data.result, null, 2);
+
+          if (typeof msgContent === 'string' && msgContent.length > 2000) {
+             msgContent = msgContent.substring(0, 2000) + '\n... [Response too large, truncated]';
+          }
 
           addMessage({
             role: 'assistant',

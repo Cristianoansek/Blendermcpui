@@ -34,7 +34,7 @@ async function startServer() {
         const ai = new GoogleGenAI({ apiKey });
         console.log("Consultando Gemini para converter prompt:", prompt);
         const response = await ai.models.generateContent({
-          model: "gemini-2.5-flash",
+          model: "gemini-2.0-flash",
           contents: `Você é um assistente especialista na API Python do Blender (bpy).
 O usuário deseja realizar a seguinte ação no Blender: "${prompt}"
 
@@ -64,7 +64,7 @@ bpy.ops.mesh.primitive_cube_add(size=2, location=(0, 0, 0))`
 
     console.log(`Tentando conectar via TCP em ${cleanHost}:${cleanPort}...`);
     const client = new net.Socket();
-    client.setTimeout(12000); // 12 seconds
+    client.setTimeout(30000); // 30 seconds
     
     let dataReceived = '';
 
