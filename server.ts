@@ -1,3 +1,4 @@
+import "dotenv/config";
 import express from "express";
 import path from "path";
 // @ts-ignore
@@ -11,31 +12,26 @@ async function startServer() {
 
   app.use(express.json());
 
-  // Initialize Gemini if key exists
-  let ai: GoogleGenAI | null = null;
-  try {
-    if (process.env.GEMINI_API_KEY) {
-      ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-    }
-  } catch (e) {
-    console.warn("Falha ao inicializar Gemini", e);
-  }
-
   // API Proxy Route for Blender MCP
   app.post("/api/v1/execute", async (req, res) => {
     const { prompt, use_llm, host, port } = req.body;
     let codeToExecute = prompt;
 
     // Remove http:// ou https:// caso o usuário tenha digitado
-    const cleanHost = (host || "127.0.0.1").replace(/^https?:\/\//, '').replace(/\/$/, '');
+    let cleanHost = (host || "127.0.0.1").replace(/^https?:\/\//, '').replace(/\/$/, '');
+    if (cleanHost.toLowerCase() === "localhost") {
+      cleanHost = "127.0.0.1";
+    }
     const cleanPort = Number(port) || 9876;
 
-    // Se o usuário pedir LLM, convertemos texto natural parabpy python code
+    // Se o usuário pedir LLM, convertemos texto natural para python code
     if (use_llm) {
-      if (!ai) {
-        return res.status(400).json({ status: "error", message: "GEMINI_API_KEY não configurada no servidor. Insira no arquivo .env ou no painel do AI Studio" });
+      const apiKey = process.env.GEMINI_API_KEY;
+      if (!apiKey) {
+        return res.status(400).json({ status: "error", message: "GEMINI_API_KEY não configurada no servidor. Crie um arquivo .env na pasta raiz com GEMINI_API_KEY=sua_chave e reinicie o servidor (npm run dev)." });
       }
       try {
+        const ai = new GoogleGenAI({ apiKey });
         console.log("Consultando Gemini para converter prompt:", prompt);
         const response = await ai.models.generateContent({
           model: "gemini-2.5-flash",
