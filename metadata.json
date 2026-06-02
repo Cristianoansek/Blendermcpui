@@ -1,0 +1,8 @@
+{
+  "name": "Blender MCP Controller",
+  "description": "Natural language interface to control Blender via an MCP server connection. Translates prompts into automated commands.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
