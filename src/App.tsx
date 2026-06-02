@@ -62,27 +62,33 @@ export default function App() {
   const sendCommand = async (content: string) => {
     addMessage({ role: 'user', content });
 
-    const serverUrl = `${config.host}:${config.port}${config.endpoint}`;
+    // Envia agora para o NOSSO backend (servidor Node) que atuará como ponte
+    const proxyUrl = `/api/v1/execute`;
     
     try {
-      // Optimistically show processing state
       addMessage({
         role: 'system',
         content: 'Processing command...'
       });
 
-      // Prepare payload. Some servers take direct natural language, others require JSON-RPC.
       const payload = {
         prompt: content,
-        use_llm: config.useGemini
+        use_llm: config.useGemini,
+        host: config.host,
+        port: config.port
       };
 
       try {
-        const response = await fetch(serverUrl, {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 15000); // aumentado para 15s p/ LLM
+
+        const response = await fetch(proxyUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify(payload),
+          signal: controller.signal
         });
+        clearTimeout(timeoutId);
 
         if (response.ok) {
           const data = await response.json();
@@ -92,20 +98,15 @@ export default function App() {
             metadata: data
           });
         } else {
-          throw new Error(`HTTP Error: ${response.status}`);
+          const errData = await response.json().catch(() => ({}));
+          throw new Error(`HTTP Error: ${response.status} - ${errData.message || 'Erro desconhecido'}`);
         }
       } catch (networkErr: any) {
-         // Fallback if no real server is running on localhost (for demonstration UI purposes)
-         console.warn("Fetch failed, assuming no local server. Simulating response.", networkErr);
+         if (networkErr.name === 'AbortError') {
+           throw new Error('Timeout: O servidor demorou muito para responder (pode ser o Gemini ou o Blender).');
+         }
          
-         setTimeout(() => {
-           addMessage({
-             role: 'assistant',
-             content: `[Simulated Response] Executed: "${content}". 
-(Note: Real connection failed. Make sure Blender MCP is running on ${config.port} and CORS is allowed.)`,
-             metadata: { simulated: true }
-           });
-         }, 1000);
+         throw new Error('Erro de conexão: ' + networkErr.message);
       }
 
     } catch (err: any) {
