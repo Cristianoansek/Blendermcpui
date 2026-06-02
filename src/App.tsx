@@ -92,9 +92,14 @@ export default function App() {
 
         if (response.ok) {
           const data = await response.json();
+          let msgContent = 'Command executed successfully.';
+          if (typeof data.message === 'string') msgContent = data.message;
+          else if (typeof data.result === 'string') msgContent = data.result;
+          else if (data.result) msgContent = JSON.stringify(data.result, null, 2);
+
           addMessage({
             role: 'assistant',
-            content: data.message || data.result || 'Command executed successfully.',
+            content: msgContent,
             metadata: data
           });
         } else {
